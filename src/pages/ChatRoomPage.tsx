@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Send, Hash, Users, ChevronLeft, Info, Loader2, LogOut, Menu, Search, X, Paperclip } from 'lucide-react';
+import { SendHorizontal, Loader2, LogOut, Menu, Search, X, Paperclip } from 'lucide-react';
 import { useChat } from '../hooks/useChat';
 import { useChatStore } from '../store/useChatStore';
 import { useRoomStore } from '../store/useRoomStore';
@@ -120,9 +120,9 @@ export const ChatRoomPage: React.FC = () => {
     const element = document.getElementById(`message-${messageId}`);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      element.classList.add('ring-2', 'ring-indigo-500', 'ring-offset-2', 'ring-offset-[#0f172a]');
+      element.classList.add('ring-2', 'ring-signal', 'ring-offset-4', 'ring-offset-sheet');
       setTimeout(() => {
-        element.classList.remove('ring-2', 'ring-indigo-500', 'ring-offset-2', 'ring-offset-[#0f172a]');
+        element.classList.remove('ring-2', 'ring-signal', 'ring-offset-4', 'ring-offset-sheet');
       }, 2000);
     }
     setIsSearching(false);
@@ -247,241 +247,253 @@ export const ChatRoomPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-white dark:bg-[#0f172a] transition-colors duration-200">
-        <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
+      <div className="flex-1 flex items-center justify-center bg-sheet" role="status" aria-label="Loading room">
+        <Loader2 className="size-6 text-muted animate-spin" strokeWidth={1.75} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-white dark:bg-[#0f172a] relative overflow-hidden transition-colors duration-200">
-      <header className="h-14 border-b border-gray-200 dark:border-white/5 bg-white dark:bg-[#1e293b]/50 backdrop-blur-xl flex items-center justify-between px-4 z-20 shrink-0 transition-colors duration-200">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={openSidebar}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg text-gray-500 dark:text-slate-400 transition-colors lg:hidden"
-          >
-            <Menu size={18} />
-          </button>
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/10">
-              <Hash size={16} />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-gray-900 dark:text-white font-semibold leading-tight truncate text-sm transition-colors duration-200">{currentRoom?.name}</h2>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="flex items-center gap-1 bg-gray-100 dark:bg-white/5 rounded-full px-2 py-0.5 text-[10px] text-gray-500 dark:text-slate-400 font-bold transition-colors duration-200">
-                  <Users size={10} />
-                  {currentRoom?.memberCount}
-                </span>
-                <span className="flex items-center gap-1 bg-emerald-500/10 rounded-full px-2 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-500 font-bold transition-colors duration-200">
-                  <div className="w-1 h-1 bg-emerald-500 rounded-full animate-pulse" />
-                  {onlineCount} online
-                </span>
-              </div>
-            </div>
+    <div className="flex-1 flex flex-col h-full bg-sheet relative overflow-hidden lg:border-l-0">
+      <header className="px-4 sm:px-7 pt-4 pb-3.5 border-b border-line flex items-center gap-3 shrink-0 z-20 bg-sheet">
+        <button
+          type="button"
+          onClick={openSidebar}
+          aria-label="Open rooms"
+          className="icon-btn lg:hidden -ml-1"
+        >
+          <Menu size={20} strokeWidth={1.75} />
+        </button>
+        <div className="flex-1 min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] leading-tight truncate">
+            <span className="text-signal font-medium">#</span>{currentRoom?.name}
+          </h1>
+          <div className="mt-1 flex items-center gap-3 flex-wrap text-[13px] text-muted">
+            {currentRoom?.description && (
+              <span className="hidden md:inline truncate max-w-[420px]">{currentRoom.description}</span>
+            )}
+            <span className="flex items-center gap-3 font-mono text-xs">
+              <span>{currentRoom?.memberCount} members</span>
+              <span className="flex items-center gap-1.5 text-live">
+                <span className="size-[7px] rounded-full bg-live" />
+                {onlineCount} online
+              </span>
+            </span>
           </div>
         </div>
-        
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <button 
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
             onClick={() => setIsSearching(!isSearching)}
-            className={cn(
-              "p-2 rounded-lg transition-all",
-              isSearching ? "bg-violet-500 text-white shadow-lg shadow-violet-500/20" : "text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-white/5"
-            )}
-            title="Search messages"
+            aria-label="Search messages"
+            aria-pressed={isSearching}
+            className={cn("icon-btn", isSearching && "bg-hover text-ink")}
           >
-            <Search size={18} />
+            <Search size={18} strokeWidth={1.75} />
           </button>
-          <button 
+          <ThemeToggle />
+          <button
+            type="button"
             onClick={() => setIsLeaveModalOpen(true)}
             disabled={isLeaving}
-            className="p-2 text-gray-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-400/10 rounded-lg transition-all group relative"
-            title="Leave Room"
+            aria-label="Leave room"
+            className="icon-btn hover:text-danger"
           >
-            {isLeaving ? <Loader2 className="animate-spin" size={18} /> : <LogOut size={18} />}
+            {isLeaving ? <Loader2 className="animate-spin" size={18} /> : <LogOut size={18} strokeWidth={1.75} />}
           </button>
         </div>
       </header>
 
-      {/* Search Bar */}
+      {/* Search */}
       {isSearching && (
-        <div className="absolute top-14 left-0 right-0 bg-white/95 dark:bg-[#1e293b]/95 backdrop-blur-xl border-b border-gray-200 dark:border-white/5 z-30 p-4 shadow-2xl animate-in slide-in-from-top duration-200 transition-colors duration-200">
-          <div className="max-w-3xl mx-auto relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" size={18} />
+        <div className="absolute top-[76px] left-0 right-0 z-30 bg-sheet border-b border-line px-4 sm:px-7 py-4 shadow-[0_12px_24px_-16px_rgba(25,23,19,0.25)]">
+          <div className="max-w-[820px] mx-auto relative">
+            <label htmlFor="message-search" className="sr-only">Search messages in this room</label>
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" size={16} strokeWidth={1.75} />
             <input
+              id="message-search"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search messages..."
+              placeholder={`Search #${currentRoom?.name ?? ''}`}
               autoFocus
-              className="w-full bg-gray-50 dark:bg-[#0f172a]/50 border border-gray-200 dark:border-white/5 rounded-xl pl-11 pr-10 py-2.5 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition-all"
+              className="field h-11 pl-10 pr-11 bg-paper"
               onKeyDown={(e) => e.key === 'Escape' && setIsSearching(false)}
             />
-            <button 
+            <button
+              type="button"
               onClick={() => setIsSearching(false)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500 hover:text-gray-900 dark:hover:text-white"
+              aria-label="Close search"
+              className="icon-btn size-9 absolute right-1 top-1/2 -translate-y-1/2"
             >
-              <X size={18} />
+              <X size={16} strokeWidth={1.75} />
             </button>
           </div>
-          
+
           {searchQuery && (
-            <div className="max-w-3xl mx-auto mt-4 max-h-[40vh] overflow-y-auto custom-scrollbar bg-gray-50 dark:bg-[#0f172a]/50 rounded-xl border border-gray-200 dark:border-white/5 divide-y divide-gray-200 dark:divide-white/5">
+            <div className="max-w-[820px] mx-auto mt-3 max-h-[40vh] overflow-y-auto custom-scrollbar rounded-xl border border-line divide-y divide-line bg-paper">
               {isSearchLoading ? (
-                <div className="p-8 flex justify-center">
-                  <Loader2 className="animate-spin text-violet-500" size={24} />
+                <div className="p-8 flex justify-center" role="status" aria-label="Searching">
+                  <Loader2 className="animate-spin text-muted" size={20} />
                 </div>
               ) : searchResults.length > 0 ? (
                 searchResults.map((res) => (
                   <button
+                    type="button"
                     key={res.messageId}
                     onClick={() => scrollToMessage(res.messageId)}
-                    className="w-full p-4 text-left hover:bg-gray-100 dark:hover:bg-white/5 transition-colors flex flex-col gap-1"
+                    className="w-full px-4 py-3 text-left hover:bg-hover transition-colors flex flex-col gap-1"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-violet-600 dark:text-violet-400">{res.senderDisplayName || res.senderName}</span>
-                      <span className="text-[10px] text-gray-500 dark:text-slate-500 font-medium">{new Date(res.sentAt).toLocaleDateString()}</span>
-                    </div>
-                    <p className="text-sm text-gray-700 dark:text-slate-300 line-clamp-2 leading-relaxed">{res.content}</p>
+                    <span className="flex items-baseline justify-between gap-4">
+                      <span className="text-sm font-semibold">{res.senderDisplayName || res.senderName}</span>
+                      <span className="font-mono text-xs text-muted">{new Date(res.sentAt).toLocaleDateString()}</span>
+                    </span>
+                    <span className="text-sm text-ink-2 line-clamp-2 leading-relaxed">{res.content}</span>
                   </button>
                 ))
               ) : (
-                <div className="p-8 text-center text-gray-500 dark:text-slate-500 text-sm font-medium">
-                  No messages found for "{searchQuery}"
-                </div>
+                <p className="p-8 text-center text-sm text-muted">No messages match “{searchQuery}”.</p>
               )}
             </div>
           )}
         </div>
       )}
 
-      <div 
+      <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar scroll-smooth relative"
+        className="flex-1 overflow-y-auto px-4 sm:px-7 pt-2 pb-3 custom-scrollbar scroll-smooth relative"
       >
-        {messages.length === 0 && !isLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none">
-            <div className="text-gray-900/5 dark:text-white/5 text-8xl font-bold mb-2">#</div>
-            <div className="text-gray-900/10 dark:text-white/10 text-sm font-medium uppercase tracking-widest">
-              Welcome to {currentRoom?.name}
+        <div className="max-w-[820px] mx-auto flex flex-col">
+          {hasMore ? (
+            <div className="flex justify-center py-5">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="btn-ghost h-9 px-3.5 text-sm border border-line"
+              >
+                {loadingMore && <Loader2 size={14} className="animate-spin" />}
+                {loadingMore ? 'Loading…' : 'Load earlier messages'}
+              </button>
             </div>
-          </div>
-        )}
+          ) : messages.length > 0 ? (
+            <div className="flex items-center gap-3.5 pt-6 pb-1">
+              <span className="flex-1 h-px bg-line" />
+              <span className="font-mono text-xs text-muted">Start of #{currentRoom?.name}</span>
+              <span className="flex-1 h-px bg-line" />
+            </div>
+          ) : null}
 
-        {hasMore ? (
-          <div className="flex justify-center py-6">
-            <button
-              onClick={loadMore}
-              disabled={loadingMore}
-              className="text-sm font-medium text-slate-400 hover:text-white bg-white/10 hover:bg-white/20 px-4 py-1.5 rounded-full transition-all flex items-center gap-2"
-            >
-              {loadingMore ? <Loader2 size={14} className="animate-spin" /> : null}
-              {loadingMore ? 'Loading...' : 'Load earlier messages'}
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center py-10 opacity-20 select-none">
-            <div className="h-px w-12 bg-gray-400 mb-4" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400">Beginning of conversation</span>
-          </div>
-        )}
-        {messages.map((msg, index) => {
-          const prevMsg = messages[index - 1];
-          const nextMsg = messages[index + 1];
-          
-          const isFirstInGroup = !prevMsg || 
-            prevMsg.senderId !== msg.senderId || 
-            new Date(msg.sentAt).getTime() - new Date(prevMsg.sentAt).getTime() > 5 * 60 * 1000;
-          
-          const isLastInGroup = !nextMsg ||
-            nextMsg.senderId !== msg.senderId ||
-            new Date(nextMsg.sentAt).getTime() - new Date(msg.sentAt).getTime() > 5 * 60 * 1000;
-          
-          return (
-            <div key={msg.messageId} id={`message-${msg.messageId}`}>
-              <MessageItem 
-                message={msg} 
-                roomId={id!} 
-                isFirstInGroup={isFirstInGroup} 
-                isLastInGroup={isLastInGroup}
-              />
+          {messages.length === 0 && (
+            <div className="py-24 text-center">
+              <p className="font-display text-3xl font-bold tracking-[-0.02em]">
+                <span className="text-signal font-medium">#</span>{currentRoom?.name}
+              </p>
+              <p className="mt-2 text-[15px] text-muted">No messages yet. Say hello.</p>
             </div>
-          );
-        })}
-        <div className="h-4" />
+          )}
+
+          {messages.map((msg, index) => {
+            const prevMsg = messages[index - 1];
+            const nextMsg = messages[index + 1];
+
+            const isFirstInGroup = !prevMsg ||
+              prevMsg.senderId !== msg.senderId ||
+              prevMsg.isDeleted ||
+              new Date(msg.sentAt).getTime() - new Date(prevMsg.sentAt).getTime() > 5 * 60 * 1000;
+
+            const isLastInGroup = !nextMsg ||
+              nextMsg.senderId !== msg.senderId ||
+              nextMsg.isDeleted ||
+              new Date(nextMsg.sentAt).getTime() - new Date(msg.sentAt).getTime() > 5 * 60 * 1000;
+
+            return (
+              <div key={msg.messageId} id={`message-${msg.messageId}`} className="rounded-lg">
+                <MessageItem
+                  message={msg}
+                  roomId={id!}
+                  isFirstInGroup={isFirstInGroup}
+                  isLastInGroup={isLastInGroup}
+                />
+              </div>
+            );
+          })}
+          <div className="h-4" />
+        </div>
       </div>
 
-      <div className="px-4 py-4 bg-white dark:bg-gray-900/80 backdrop-blur-xl border-t border-gray-200 dark:border-white/10 transition-colors duration-200">
-        <TypingIndicator typingUsers={typingUsers} />
-        
-        {isUploading && (
-          <div className="mb-3 px-2">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-bold text-violet-600 dark:text-violet-400 uppercase tracking-[0.2em]">Uploading file...</span>
-              <span className="text-[10px] font-bold text-violet-600 dark:text-violet-400">{uploadProgress}%</span>
-            </div>
-            <div className="h-1 w-full bg-gray-100 dark:bg-white/5 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 transition-all duration-300" 
-                style={{ width: `${uploadProgress}%` }}
-              />
-            </div>
-          </div>
-        )}
+      <div className="px-4 sm:px-7 pb-[22px] bg-sheet">
+        <div className="max-w-[820px] mx-auto">
+          <TypingIndicator typingUsers={typingUsers} />
 
-        <form onSubmit={handleSend} className="relative flex items-center gap-3">
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            className="hidden"
-            accept="image/*,application/pdf"
-          />
-          <div className="relative flex-1">
+          {isUploading && (
+            <div className="mb-2.5" role="status">
+              <div className="flex items-center justify-between mb-1.5 text-xs text-muted">
+                <span>Uploading file…</span>
+                <span className="font-mono">{uploadProgress}%</span>
+              </div>
+              <div className="h-1 w-full bg-line rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-signal transition-[width] duration-300"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSend}
+            className="flex items-center gap-1.5 p-1.5 rounded-[14px] border border-line bg-paper focus-within:border-ink/40 transition-colors"
+          >
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileUpload}
+              className="hidden"
+              accept="image/*,application/pdf"
+            />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 dark:text-slate-500 hover:text-violet-600 dark:hover:text-violet-400 transition-colors disabled:opacity-50"
+              aria-label="Attach an image or PDF"
+              className="icon-btn size-11 shrink-0"
             >
-              <Paperclip size={20} />
+              <Paperclip size={19} strokeWidth={1.75} />
             </button>
+            <label htmlFor="composer" className="sr-only">Message #{currentRoom?.name}</label>
             <input
+              id="composer"
               type="text"
+              autoComplete="off"
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value);
                 handleTyping();
               }}
-              placeholder={`Message #${currentRoom?.name}`}
-              className="w-full h-12 bg-gray-50 dark:bg-[#0f172a]/50 border border-gray-200 dark:border-white/5 rounded-2xl pl-12 pr-4 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/30 transition-all"
+              placeholder={`Message #${currentRoom?.name ?? ''}`}
+              className="flex-1 min-w-0 h-11 bg-transparent border-0 outline-none focus-visible:outline-none text-[15px] text-ink"
             />
-          </div>
-          <button
-            type="submit"
-            disabled={!message.trim() || isUploading}
-            className={cn(
-              "w-12 h-12 rounded-full flex items-center justify-center transition-all shadow-lg active:scale-95",
-              message.trim() && !isUploading
-                ? "bg-gradient-to-r from-violet-600 to-indigo-500 text-white shadow-indigo-500/20"
-                : "bg-gray-100 dark:bg-white/5 text-gray-300 dark:text-white/20 cursor-not-allowed"
-            )}
-          >
-            <Send size={20} />
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={!message.trim() || isUploading}
+              aria-label="Send message"
+              className="size-11 shrink-0 rounded-[10px] flex items-center justify-center bg-signal text-on-signal transition-[filter,opacity] hover:brightness-110 disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              <SendHorizontal size={18} strokeWidth={2} />
+            </button>
+          </form>
+        </div>
       </div>
 
       <ConfirmModal
         isOpen={isLeaveModalOpen}
         onClose={() => setIsLeaveModalOpen(false)}
         onConfirm={handleLeave}
-        title="Leave Room"
-        message={`Are you sure you want to leave #${currentRoom?.name}? You will need to join again to see future messages.`}
-        confirmText="Leave Room"
+        title={`Leave #${currentRoom?.name ?? 'room'}?`}
+        message="You'll stop getting messages from this room. You can join again from Discover."
+        confirmText="Leave room"
         variant="danger"
       />
 

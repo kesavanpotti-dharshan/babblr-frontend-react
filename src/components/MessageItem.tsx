@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { MoreVertical, Edit2, Trash2, Check, X, FileText, ExternalLink } from 'lucide-react';
+import { Pencil, Trash2, ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Message } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
@@ -18,24 +18,9 @@ interface Props {
   isLastInGroup?: boolean;
 }
 
-const USER_COLORS = [
-  'text-violet-400',
-  'text-blue-400',
-  'text-emerald-400',
-  'text-amber-400',
-  'text-rose-400',
-  'text-cyan-400',
-];
-
-const getUserColor = (userId: string) => {
-  if (!userId) return USER_COLORS[0];
-  const index = (userId.charCodeAt(0) || 0) % USER_COLORS.length;
-  return USER_COLORS[index];
-};
-
-export const MessageItem: React.FC<Props> = ({ 
-  message, 
-  roomId, 
+export const MessageItem: React.FC<Props> = ({
+  message,
+  roomId,
   isFirstInGroup = true,
   isLastInGroup = true
 }) => {
@@ -73,209 +58,199 @@ export const MessageItem: React.FC<Props> = ({
     }
   };
 
-  const renderMessageContent = () => {
-    if (isEditing) {
+  const displayName = message.senderDisplayName || message.senderName;
+  const time = format(new Date(message.sentAt), 'h:mm a');
+  const fileMatch = message.content.match(/^\[File\] (.*) — (.*)$/);
+
+  const renderEditor = () => (
+    <div className="flex flex-col gap-2 w-full min-w-[260px] max-w-[560px]">
+      <label htmlFor={`edit-${message.messageId}`} className="sr-only">Edit message</label>
+      <textarea
+        id={`edit-${message.messageId}`}
+        value={editContent}
+        onChange={(e) => setEditContent(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && setIsEditing(false)}
+        className="field h-auto min-h-[84px] py-3 resize-none leading-relaxed"
+        autoFocus
+      />
+      <div className="flex justify-end gap-1">
+        <button type="button" onClick={() => setIsEditing(false)} className="btn-ghost h-9 px-3 text-sm">
+          Cancel
+        </button>
+        <button type="button" onClick={handleEdit} className="btn-primary h-9 px-3.5 text-sm">
+          Save
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderFile = (fileName: string, fileUrl: string) => {
+    const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName);
+    const ext = fileName.split('.').pop()?.toUpperCase().slice(0, 4) || 'FILE';
+
+    if (isImage) {
       return (
-        <div className="flex flex-col gap-2 min-w-[220px]">
-          <textarea
-            value={editContent}
-            onChange={(e) => setEditContent(e.target.value)}
-            className="bg-gray-50 dark:bg-[#0f172a]/50 text-gray-900 dark:text-white border border-gray-200 dark:border-white/10 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 w-full resize-none min-h-[80px] transition-colors duration-200"
-            autoFocus
+        <a
+          href={fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block max-w-sm rounded-xl overflow-hidden border border-line"
+        >
+          <img
+            src={fileUrl}
+            alt={fileName}
+            className="w-full h-auto max-h-80 object-cover"
+            referrerPolicy="no-referrer"
           />
-          <div className="flex justify-end gap-2">
-            <button 
-              onClick={() => setIsEditing(false)} 
-              className="px-3 py-1.5 hover:bg-gray-200 dark:hover:bg-white/5 rounded-lg text-gray-500 dark:text-slate-400 text-xs font-bold transition-colors"
-            >
-              Cancel
-            </button>
-            <button 
-              onClick={handleEdit} 
-              className="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 rounded-lg text-white text-xs font-bold transition-all shadow-lg shadow-violet-500/20"
-            >
-              Save Changes
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    const fileMatch = message.content.match(/^\[File\] (.*) — (.*)$/);
-    if (fileMatch) {
-      const fileName = fileMatch[1];
-      const fileUrl = fileMatch[2];
-      const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName);
-
-      return (
-        <div className="space-y-2">
-          {isImage ? (
-            <div className="relative group/img max-w-sm rounded-xl overflow-hidden border border-white/5 shadow-2xl">
-              <img 
-                src={fileUrl} 
-                alt={fileName} 
-                className="w-full h-auto max-h-80 object-cover hover:scale-[1.02] transition-transform duration-500" 
-                referrerPolicy="no-referrer"
-              />
-              <a 
-                href={fileUrl} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity"
-              >
-                <ExternalLink className="text-white" size={24} />
-              </a>
-            </div>
-          ) : (
-            <a 
-              href={fileUrl} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className={cn(
-                "flex items-center gap-3 p-3 border rounded-xl transition-all group/file",
-                isOwn 
-                  ? "bg-white/10 hover:bg-white/20 border-white/10" 
-                  : "bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/10 hover:bg-gray-200 dark:hover:bg-white/10"
-              )}
-            >
-              <div className="w-10 h-10 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-600 dark:text-violet-400 group-hover/file:bg-violet-500 group-hover/file:text-white transition-all">
-                <FileText size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={cn("text-sm font-bold truncate", isOwn ? "text-white" : "text-gray-900 dark:text-slate-200")}>{fileName}</p>
-                <p className="text-[10px] text-gray-500 dark:text-white/40 uppercase tracking-widest font-bold">Attachment</p>
-              </div>
-              <ExternalLink size={16} className="text-gray-400 dark:text-white/20 group-hover/file:text-violet-600 dark:group-hover/file:text-violet-400" />
-            </a>
-          )}
-        </div>
+        </a>
       );
     }
 
     return (
-      <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-gray-900 dark:text-white/90 transition-colors duration-200">
-        {message.content}
-      </p>
+      <a
+        href={fileUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-3 max-w-full py-2.5 pl-2.5 pr-3.5 rounded-xl border border-line bg-paper text-ink hover:border-ink/30 transition-colors"
+      >
+        <span className="w-10 h-11 shrink-0 rounded-md bg-sheet border border-line flex items-end justify-center pb-1.5 font-mono text-[10px] font-medium text-signal">
+          {ext}
+        </span>
+        <span className="flex flex-col gap-0.5 min-w-0">
+          <span className="text-sm font-semibold truncate">{fileName}</span>
+          <span className="text-xs text-muted">Open attachment</span>
+        </span>
+        <ArrowUpRight size={16} strokeWidth={1.75} className="shrink-0 text-muted" />
+      </a>
     );
   };
 
   if (message.isDeleted) {
     return (
-      <div className={cn("flex mb-2 items-end gap-3", isOwn ? "flex-row-reverse" : "flex-row")}>
-        <div className="w-9 h-9 flex-shrink-0" />
-        <div className="max-w-[75%] px-4 py-2.5 text-gray-400 dark:text-white/30 italic text-sm transition-colors duration-200">
-          This message was deleted
-        </div>
-      </div>
+      <p className={cn("mt-1.5 text-sm italic text-muted", isOwn ? "text-right" : "pl-12")}>
+        {isOwn ? 'You deleted a message' : `${displayName} deleted a message`}
+      </p>
     );
   }
 
-  const displayName = message.senderDisplayName || message.senderName;
+  const ownActions = isOwn && !isEditing && (
+    <div className="flex items-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+      <button
+        type="button"
+        onClick={() => setIsEditing(true)}
+        aria-label="Edit message"
+        className="icon-btn size-8 rounded-lg"
+      >
+        <Pencil size={14} strokeWidth={1.75} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setIsDeleteModalOpen(true)}
+        aria-label="Delete message"
+        className="icon-btn size-8 rounded-lg hover:text-danger"
+      >
+        <Trash2 size={14} strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+
+  const confirm = (
+    <ConfirmModal
+      isOpen={isDeleteModalOpen}
+      onClose={() => setIsDeleteModalOpen(false)}
+      onConfirm={handleDelete}
+      title="Delete message?"
+      message="It will show as deleted for everyone in the room. This can't be undone."
+      confirmText="Delete"
+      variant="danger"
+    />
+  );
+
+  // Own messages: right-aligned ink bubbles.
+  if (isOwn) {
+    const radius = isFirstInGroup && isLastInGroup
+      ? 'rounded-[16px_16px_4px_16px]'
+      : isFirstInGroup
+        ? 'rounded-[16px_16px_4px_16px]'
+        : isLastInGroup
+          ? 'rounded-[16px_4px_16px_16px]'
+          : 'rounded-[16px_4px_4px_16px]';
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={cn("group flex flex-col items-end", isFirstInGroup ? "pt-[18px]" : "pt-1")}
+      >
+        <div className="flex items-center gap-1 max-w-full">
+          {ownActions}
+          {isEditing ? renderEditor() : fileMatch ? (
+            renderFile(fileMatch[1], fileMatch[2])
+          ) : (
+            <p className={cn(
+              "m-0 max-w-[min(560px,80vw)] px-3.5 py-2.5 bg-own text-on-own text-[15px] leading-normal whitespace-pre-wrap break-words",
+              radius
+            )}>
+              {message.content}
+            </p>
+          )}
+        </div>
+        {isLastInGroup && !isEditing && (
+          <span className="mt-[5px] font-mono text-[11px] text-muted">
+            {time}{message.editedAt && ' · edited'}
+          </span>
+        )}
+        {confirm}
+      </motion.div>
+    );
+  }
+
+  // Everyone else: transcript rows — avatar, name, time, text.
+  const body = fileMatch ? (
+    <div className="mt-1">{renderFile(fileMatch[1], fileMatch[2])}</div>
+  ) : (
+    <p className="m-0 text-[15px] leading-[1.55] text-ink-2 whitespace-pre-wrap break-words [text-wrap:pretty]">
+      {message.content}
+      {message.editedAt && <span className="ml-1.5 font-mono text-[11px] text-muted">(edited)</span>}
+    </p>
+  );
+
+  if (!isFirstInGroup) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="group relative mt-1 pl-12"
+      >
+        <span className="absolute left-0 top-[3px] w-9 text-center font-mono text-[10px] text-muted opacity-0 group-hover:opacity-100 transition-opacity">
+          {format(new Date(message.sentAt), 'h:mm')}
+        </span>
+        {body}
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      className={cn(
-        "flex group items-start gap-3",
-        isOwn ? "flex-row-reverse" : "flex-row",
-        isFirstInGroup ? "mt-4" : "mt-0.5"
-      )}
+      className="flex gap-3 pt-[18px]"
     >
-      {/* Avatar */}
-      <div className="flex-shrink-0 w-9 relative">
-        {isFirstInGroup ? (
-          <>
-            <Avatar 
-              displayName={displayName}
-              senderId={message.senderId}
-              className="w-9 h-9 text-sm group-hover:scale-110 transition-transform"
-            />
-            <div className={cn(
-              "absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-gray-50 dark:ring-[#0f172a] z-10 transition-all duration-200",
-              isOnline ? "bg-emerald-500 dark:bg-emerald-400 ring-emerald-500/30 dark:ring-emerald-400/30" : "bg-gray-300 dark:bg-white/20"
-            )} />
-          </>
-        ) : (
-          <div className="w-9 opacity-0 group-hover:opacity-100 transition-opacity flex justify-center pt-2">
-            <span className="text-[9px] text-slate-500 font-bold">
-              {format(new Date(message.sentAt), 'HH:mm')}
-            </span>
-          </div>
+      <div className="relative shrink-0">
+        <Avatar displayName={displayName} senderId={message.senderId} className="size-9 text-[13px]" />
+        {isOnline && (
+          <span
+            title="Online"
+            className="absolute -right-[3px] -bottom-[3px] size-2.5 rounded-full bg-live ring-2 ring-sheet"
+          />
         )}
       </div>
-
-      <div className={cn("flex flex-col max-w-[75%]", isOwn ? "items-end" : "items-start")}>
-        {isFirstInGroup && !isOwn && (
-          <div className="flex items-center gap-2 mb-1 ml-1">
-            <span className={cn("text-xs font-bold tracking-wide", getUserColor(message.senderId))}>
-              {displayName}
-            </span>
-            <span className="text-[10px] text-slate-500 font-medium">
-              {format(new Date(message.sentAt), 'h:mm a')}
-            </span>
-          </div>
-        )}
-        
-        <div className={cn("flex items-center gap-2 group/bubble", isOwn ? "flex-row-reverse" : "flex-row")}>
-          <div
-            className={cn(
-              "px-4 py-2.5 rounded-2xl shadow-sm dark:shadow-md relative transition-all duration-200",
-              isOwn 
-                ? "bg-gradient-to-br from-violet-600 to-indigo-600 text-white" 
-                : "bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-white/90 border border-gray-200 dark:border-white/5",
-              isOwn && isFirstInGroup && "rounded-tr-sm",
-              isOwn && !isFirstInGroup && !isLastInGroup && "rounded-r-md",
-              isOwn && isLastInGroup && !isFirstInGroup && "rounded-br-sm",
-              !isOwn && isFirstInGroup && "rounded-tl-sm",
-              !isOwn && !isFirstInGroup && !isLastInGroup && "rounded-l-md",
-              !isOwn && isLastInGroup && !isFirstInGroup && "rounded-bl-sm"
-            )}
-          >
-            {renderMessageContent()}
-          </div>
-
-          <div className={cn(
-            "flex items-center gap-2 opacity-0 group-hover/bubble:opacity-100 transition-opacity duration-150",
-            isOwn ? "flex-row-reverse" : "flex-row"
-          )}>
-            {(isOwn || !isFirstInGroup) && (
-              <span className="text-[10px] text-gray-400 dark:text-white/30 font-bold whitespace-nowrap transition-colors duration-200">
-                {format(new Date(message.sentAt), 'h:mm a')}
-                {message.editedAt && <span className="ml-1 uppercase tracking-tighter">edited</span>}
-              </span>
-            )}
-
-            {isOwn && !isEditing && (
-              <div className="flex items-center gap-1">
-                <button 
-                  onClick={() => setIsEditing(true)} 
-                  className="p-1.5 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full text-gray-400 dark:text-white/20 hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-                  title="Edit message"
-                >
-                  <Edit2 size={12} />
-                </button>
-                <button 
-                  onClick={() => setIsDeleteModalOpen(true)} 
-                  className="p-1.5 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full text-gray-400 dark:text-white/20 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                  title="Delete message"
-                >
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            )}
-          </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-sm font-semibold text-ink">{displayName}</span>
+          <span className="font-mono text-xs text-muted">{time}</span>
         </div>
-
-        <ConfirmModal
-          isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
-          onConfirm={handleDelete}
-          title="Delete Message"
-          message="Are you sure you want to delete this message? This action cannot be undone."
-          confirmText="Delete"
-          variant="danger"
-        />
+        <div className="mt-[3px]">{body}</div>
       </div>
     </motion.div>
   );

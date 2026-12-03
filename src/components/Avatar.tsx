@@ -8,39 +8,40 @@ interface Props {
   className?: string;
 }
 
-const COLORS = [
-  'bg-violet-600',
-  'bg-blue-600',
-  'bg-emerald-600',
-  'bg-amber-600',
-  'bg-rose-600',
-  'bg-cyan-600',
+// Muted, earthy tints with dark initials; readable in both themes.
+const TINTS = [
+  'bg-[#E9C9B5] text-[#7A2E12]', // clay
+  'bg-[#CFDCC8] text-[#2E5032]', // sage
+  'bg-[#C9D4E3] text-[#24406B]', // slate blue
+  'bg-[#EBD9A8] text-[#6B4E0E]', // ochre
+  'bg-[#DCCBDD] text-[#5B2E5E]', // plum
+  'bg-[#D6D3CB] text-[#3D3932]', // stone
 ];
 
-export const Avatar: React.FC<Props> = ({ displayName, senderId, email, className }) => {
-  const getInitial = () => {
-    if (displayName && displayName.trim().length > 0) {
-      return displayName.trim()[0].toUpperCase();
-    }
-    if (email && email.trim().length > 0) {
-      return email.trim()[0].toUpperCase();
-    }
-    return 'U';
-  };
-
-  const getBgColor = () => {
-    if (!senderId) return COLORS[0];
-    const index = senderId.charCodeAt(0) % COLORS.length;
-    return COLORS[index];
-  };
-
-  return (
-    <div className={cn(
-      "rounded-full flex items-center justify-center text-white font-semibold shadow-lg transition-transform",
-      getBgColor(),
-      className
-    )}>
-      {getInitial()}
-    </div>
-  );
+const initialsFor = (displayName?: string, email?: string) => {
+  const source = displayName?.trim() || email?.trim() || '';
+  if (!source) return 'U';
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length > 1) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return source[0].toUpperCase();
 };
+
+const tintFor = (senderId: string) => {
+  if (!senderId) return TINTS[0];
+  let hash = 0;
+  for (let i = 0; i < senderId.length; i++) hash = (hash * 31 + senderId.charCodeAt(i)) | 0;
+  return TINTS[Math.abs(hash) % TINTS.length];
+};
+
+export const Avatar: React.FC<Props> = ({ displayName, senderId, email, className }) => (
+  <div
+    aria-hidden="true"
+    className={cn(
+      'rounded-[9px] flex items-center justify-center font-semibold select-none shrink-0',
+      tintFor(senderId),
+      className
+    )}
+  >
+    {initialsFor(displayName, email)}
+  </div>
+);
