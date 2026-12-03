@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertCircle, CheckCircle, Info, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export type ToastType = 'success' | 'error' | 'info';
@@ -12,6 +12,12 @@ interface Props {
   onClose: () => void;
   duration?: number;
 }
+
+const MARK: Record<ToastType, string> = {
+  success: 'bg-live',
+  error: 'bg-danger',
+  info: 'bg-muted',
+};
 
 export const Toast: React.FC<Props> = ({
   message,
@@ -27,39 +33,25 @@ export const Toast: React.FC<Props> = ({
     }
   }, [isVisible, onClose, duration]);
 
-  const icons = {
-    success: <CheckCircle className="text-emerald-500" size={20} />,
-    error: <AlertCircle className="text-rose-500" size={20} />,
-    info: <Info className="text-indigo-500" size={20} />,
-  };
-
-  const bgColors = {
-    success: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20",
-    error: "bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20",
-    info: "bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/20",
-  };
-
   return (
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ opacity: 0, y: 50, x: '-50%' }}
+          role={type === 'error' ? 'alert' : 'status'}
+          initial={{ opacity: 0, y: 16, x: '-50%' }}
           animate={{ opacity: 1, y: 0, x: '-50%' }}
-          exit={{ opacity: 0, y: 20, x: '-50%' }}
-          className={cn(
-            "fixed bottom-8 left-1/2 z-[200] flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-2xl min-w-[320px] max-w-md transition-colors duration-200",
-            bgColors[type]
-          )}
+          exit={{ opacity: 0, y: 8, x: '-50%' }}
+          className="fixed bottom-8 left-1/2 z-[200] flex items-center gap-3 pl-4 pr-1.5 py-1.5 min-h-12 rounded-xl bg-own text-on-own shadow-[0_16px_32px_-16px_rgba(25,23,19,0.5)] w-max max-w-[min(440px,calc(100vw-32px))]"
         >
-          <div className="flex-shrink-0">{icons[type]}</div>
-          <p className="flex-1 text-sm font-medium text-gray-900 dark:text-white leading-tight transition-colors duration-200">
-            {message}
-          </p>
+          <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', MARK[type])} />
+          <p className="flex-1 text-sm leading-snug">{message}</p>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-gray-400 dark:text-slate-500 hover:text-gray-900 dark:hover:text-white transition-colors"
+            aria-label="Dismiss"
+            className="size-9 shrink-0 inline-flex items-center justify-center rounded-lg opacity-70 hover:opacity-100 transition-opacity"
           >
-            <X size={16} />
+            <X size={16} strokeWidth={1.75} />
           </button>
         </motion.div>
       )}
